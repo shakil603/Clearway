@@ -1,0 +1,50 @@
+<resources>
+    <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/teal</item>
+        <item name="colorPrimaryVariant">@color/teal</item>
+        <item name="colorSecondary">@color/teal</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:windowBackground">@color/light_bg</item>
+        <item name="android:statusBarColor">@color/light_bg</item>
+        <item name="android:navigationBarColor">@color/light_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="cwBg">@color/light_bg</item>
+        <item name="cwSurface">@color/light_bg</item>
+        <item name="cwSurface2">@color/light_surface2</item>
+        <item name="cwHomeBg">@color/light_home</item>
+        <item name="cwPill">@color/light_pill</item>
+        <item name="cwText">@color/light_text</item>
+        <item name="cwText2">@color/light_text2</item>
+        <item name="cwDivider">@color/light_divider</item>
+        <item name="cwIcon">@color/light_icon</item>
+        <item name="cwAccent">@color/teal</item>
+        <item name="cwAccentSoft">#E0F2F1</item>
+        <item name="android:textColorPrimary">@color/light_text</item>
+        <item name="android:textColorSecondary">@color/light_text2</item>
+    </style>
+    <style name="AppTheme.Dark" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/teal_dark</item>
+        <item name="colorSecondary">@color/teal_dark</item>
+        <item name="android:windowBackground">@color/dark_bg</item>
+        <item name="android:statusBarColor">@color/dark_bg</item>
+        <item name="android:navigationBarColor">@color/dark_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="cwBg">@color/dark_bg</item>
+        <item name="cwSurface">@color/dark_bg</item>
+        <item name="cwSurface2">@color/dark_surface2</item>
+        <item name="cwHomeBg">@color/dark_home</item>
+        <item name="cwPill">@color/dark_pill</item>
+        <item name="cwText">@color/dark_text</item>
+        <item name="cwText2">@color/dark_text2</item>
+        <item name="cwDivider">@color/dark_divider</item>
+        <item name="cwIcon">@color/dark_icon</item>
+        <item name="cwAccent">@color/teal_dark</item>
+        <item name="cwAccentSoft">#263332</item>
+        <item name="android:textColorPrimary">@color/dark_text</item>
+        <item name="android:textColorSecondary">@color/dark_text2</item>
+    </style>
+    <style name="AppTheme.Incognito" parent="AppTheme.Dark">
+        <item name="cwHomeBg">#1B1C1E</item>
+        <item name="cwPill">@color/incog_pill</item>
+    </style>
+</resources>

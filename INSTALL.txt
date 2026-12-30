@@ -1,0 +1,77 @@
+Clearway 1.3.3 — ইনস্টল / আপডেট
+================================
+
+APK: Clearway-1.3.3.apk (৯,০৬৪,৫১৮ bytes)
+প্যাকেজ: app.clearway.shield
+ভার্সন: 1.3.3 (versionCode ১২)
+প্রয়োজন: Android ৮.০+ (API ২৬), target SDK ৩৫
+১.০.১ থেকে একই signing key — তাই ১.৩.১ / ১.৩.২-এর উপরেই ইনস্টল হবে,
+bookmark, shortcut, history, settings সব ঠিক থাকবে। আনইনস্টল করার দরকার নেই।
+
+SHA-256 (APK):
+74960bd5503c058e262c054c7c5eb56456d7633138411e4127ca5899c54f512d
+সাইনিং সার্টিফিকেট SHA-256:
+419e7b080874d11d2e581dfba3c4a2619e375d29645c25f644718f0ba969d9b0
+
+ইনস্টল
+-------
+১. APK ফাইলটা ফোনে নিন (Downloads-এ রাখলে খোঁজা সহজ হয়)।
+২. Settings → Security → "Install unknown apps" — যে অ্যাপ দিয়ে খুলবেন (Files/Downloads)
+   শুধু সেটার জন্য চালু করুন।
+৩. APK-তে ট্যাপ → Install → Open.
+৪. প্রথমবার camera / microphone / location চাইলে "Ask" রাখাই ভালো — সাইট যখন যা চাইবে
+   তখনই জিজ্ঞেস করবে। (এই অ্যাপে কোনো VPN service নেই, তাই VPN permission-এর প্রশ্ন
+   নেই; ব্লকিং শুধু Clearway-এর ভেতরের পেজে কাজ করে।)
+
+এই ভার্সনে কী বদলেছে — History, একেবারে Chrome-এর মতো
+-------------------------------------------------------
+১. History আবার ডিফল্টে সেভ হয়। ১.৩.২-তে আমি সেটা বন্ধ করে দিয়েছিলাম — সেটা ভুল ছিল,
+   কারণ আপনার অভিযোগ ছিল *যা আমি সেভ করিনি* সেটা দেখাচ্ছে, history আছে বলে না। এখন
+   যেই পেজ দেখবেন, যেই সার্চ করবেন — সেটা address bar-এর suggestion আর History স্ক্রিনে
+   আসবে।
+২. "Jump back in" এখন Chrome-এর মতো **সদ্য বন্ধ করা ট্যাব** দেখায় — দেখা পেজের লিস্ট না।
+   তাই শুধু ব্রাউজ করলে কার্ডটাই আসবে না; ট্যাব বন্ধ করলে সেটার row আসবে।
+৩. যেকোনো entry আলাদাভাবে ডিলিট করা যাবে, পুরো লিস্ট মুছে ফেলার দরকার নেই:
+     • "Jump back in" row-এর ডান দিকে X → ওই row-টাই উঠে যাবে
+     • History স্ক্রিনে প্রতিটা row-এর X
+     • address bar-এ কোনো suggestion চেপে ধরে রাখুন → "Remove from history" /
+       "Remove bookmark" (Chrome-এর "Remove suggestion"-এর মতো)
+   একটা ডিলিট করলে বাকিগুলো অক্ষত থাকে; bookmark মুছে যায় না যদি আপনি না বলেন।
+৪. যা কখনো সেভই হবে না: Google-এর /sorry/ ক্যাপচা, sign-in challenge, about:, blob:,
+   data:, লোকাল ফাইল — এগুলো আপনি বেছে নেওয়া পেজ না। incognito ট্যাব কিছুই রেখে যায় না।
+৫. Settings → Shield → Data → "Save browsing history" দিয়ে recording বন্ধ করা যাবে;
+   বন্ধ করলেই আগে যা সেভ হয়েছে তা মুছে যাবে না — সেটা এখন আর স্বয়ংক্রিয় নয়।
+   পুরোটা মুছতে: Menu → Clear browsing data (অথবা Settings → Data → Delete saved history)।
+৬. ১.৩.২-এর "Search by image" fix বজায় আছে: option গুলা ডায়ালগের ভেতরে আসল row হিসেবে
+   দেখা যায়, আর "Choose a photo from this phone" দিলে আপনার ফটোটা শুধু সেই সাইটের image
+   request-এই একবার ব্যবহার হয় — অন্য ট্যাবে বা অন্য সাইটে চুপচাপ যায় না।
+
+যা যাচাই করা হয়েছে (২০২৬-১১-০৫), এই sandbox-এর কমান্ড আউটপুট)
+-----------------------------------------------------------------
+• Unit + Robolectric test: ৮৮টি test, ১৬টি class, ০টি failure, ১টি skip
+  (skip = ChromeParityTest-এর সেই assertion, যেটাতে আসল framework WebViewTransport লাগে)।
+  নতুন: HistoryParityTest (১০), PrivacyConsentTest (৯), HistoryFlowTest (১)।
+• Falsification: jumpBackCard-কে ১.৩.২-এর উৎসে ফিরিয়ে দিলে ২১টি test-এর মধ্যে
+  ৩টি FAIL করে — মানে test গুলা সত্যিই নতুন আচরণ মাপছে; ঠিক করার পর আবার
+  ৮৮/৮৮ pass.
+• Android lint: ০টি error, ১৪টি warning (কোন warning গুলো কেন মেনে নেওয়া হয়েছে
+  VERIFICATION.md-এ লেখা)।
+• Clearway-source.zip (২৮৭টি entry) আলাদা ফোল্ডারে খুলে :app:assembleDebug →
+  BUILD SUCCESSFUL (app-debug.apk ১০,৮০৬,৩১৭ bytes), :app:testDebugUnitTest →
+  ৮৮টি test pass — মানে পাঠানো zip-টা সত্যিই build করা যায়।
+• Ad-blocking payload ১.৩.১ থেকে অপরিবর্তিত: ১২৭,৩৩০টি network +
+  ৪৭,৯৮০টি cosmetic + ৮,৯২০টি scriptlet rule; ২৯,৬৯১টি ডুপ্লিকেট
+  বাদ, ১,৯৫৮টি অসমর্থিত-option rule বর্জন (চওড়া করা হয়নি)।
+• SHA256SUMS.txt-এর ৬টি এন্ট্রি `sha256sum -c` দিয়ে মিলিয়ে দেখা গেছে।
+
+যা এখনো দেখা হয়নি
+------------------
+এই sandbox-এ কোনো ফোন/emulator নেই। তাই আসল ডিভাইসে "Jump back in" row-এর X-এর চেহারা,
+ফটো aploadে সাইটের আচরণ, আর OEM theme-এ ডায়ালগের দেখা — এগুলো চোখে দেখা হয়নি। কোড,
+view tree আর render দিয়ে যা প্রমাণ হয়েছে, সেটাই VERIFICATION.md-এ লেখা।
+
+সোর্স / লাইসেন্স
+---------------
+Clearway-source.zip-এ পুরো সোর্স, test, rule compiler (tools/compile-rules.mjs) আর
+ডকুমেন্টেশন আছে। লাইসেন্স GPL-3.0-or-later; EasyList/EasyPrivacy attribution THIRD_PARTY.md
+ও UPSTREAM.md-এ। বিল্ড নির্দেশনা: BUILDING.md।

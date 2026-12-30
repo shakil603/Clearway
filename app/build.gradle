@@ -1,0 +1,76 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Local signing key for the delivered APKs. Not committed: the properties file lives
+// outside the source tree. Without it the release is built unsigned and `apksigner`
+// signs it in a later step, so the build never depends on a secret being present.
+def p = new Properties()
+def pFile = rootProject.file('signing.properties')
+if (pFile.exists()) { pFile.withInputStream { p.load(it) } }
+
+android {
+    namespace 'app.clearway.shield'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.clearway.shield'
+        minSdk 26
+        targetSdk 35
+        versionCode 15
+        versionName '1.4.2'
+    }
+
+    buildFeatures {
+        buildConfig = true   // ui/SettingsPage reads BuildConfig.VERSION_NAME
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            maxHeapSize = '512m'
+        }
+    }
+
+    if (p.getProperty('storeFile')) {
+        signingConfigs {
+            localRelease { storeFile file(p.storeFile); storePassword p.storePassword; keyAlias p.keyAlias; keyPassword p.keyPassword }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (p.getProperty('storeFile')) signingConfig signingConfigs.localRelease
+        }
+        debug { }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/*.version', 'META-INF/LICENSE*', 'META-INF/DEPENDENCIES', 'kotlin/**']
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.browser:browser:1.8.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

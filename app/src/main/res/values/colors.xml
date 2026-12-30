@@ -1,0 +1,21 @@
+<resources>
+    <color name="teal">#00897B</color>
+    <color name="teal_dark">#4DB6AC</color>
+    <color name="light_bg">#FFFFFF</color>
+    <color name="light_home">#E8EFF9</color>
+    <color name="light_pill">#DCE6F7</color>
+    <color name="light_surface2">#F1F3F4</color>
+    <color name="light_text">#202124</color>
+    <color name="light_text2">#5F6368</color>
+    <color name="light_divider">#DADCE0</color>
+    <color name="light_icon">#3C4043</color>
+    <color name="dark_bg">#202124</color>
+    <color name="dark_home">#202124</color>
+    <color name="dark_pill">#303134</color>
+    <color name="dark_surface2">#303134</color>
+    <color name="dark_text">#E8EAED</color>
+    <color name="dark_text2">#9AA0A6</color>
+    <color name="dark_divider">#3C4043</color>
+    <color name="dark_icon">#E8EAED</color>
+    <color name="incog_pill">#3C4043</color>
+</resources>

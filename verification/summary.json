@@ -1,0 +1,229 @@
+{
+  "release": "1.3.1",
+  "versionCode": 10,
+  "package": "app.clearway.shield",
+  "apkBytes": 9057690,
+  "apkSha256": "91c3ae411e9e06f237d342b2de28c8942698551b83771934cfebaf07364c27de",
+  "zipalignOk": true,
+  "apksignerVerifyOk": true,
+  "signerCertSha256": "419e7b080874d11d2e581dfba3c4a2619e375d29645c25f644718f0ba969d9b0",
+  "minSdk": 26,
+  "targetSdk": 35,
+  "toolchain": {
+    "agp": "8.7.3",
+    "gradle": "8.9",
+    "jdk": 17,
+    "compileSdk": 35
+  },
+  "tests": {
+    "total": 59,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "classes": 12,
+    "perClass": {
+      "CoreTest": [
+        8,
+        0,
+        0,
+        0
+      ],
+      "FilterListsTest": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "PolicyTest": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "SearchDiagnosticTest": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "data.SearchEnginesTest": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "ui.ChromeParityTest": [
+        8,
+        0,
+        0,
+        1
+      ],
+      "ui.ImageSearchPolicyTest": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "ui.NoPageOverlayTest": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "ui.RenderTest": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "ui.SearchEngineBugTest": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "ui.ShellTest": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "ui.UploadAndSaveTest": [
+        9,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 14
+  },
+  "chromeParity": {
+    "uaStripsWebViewMarker": true,
+    "newWindowUsesRealTab": true,
+    "windowCloseClosesTab": true,
+    "geolocationEnabled": true,
+    "cookiesFlushedOnPause": true,
+    "timersPausedOnPause": true,
+    "deviceOnlyAsserted": {
+      "webViewTransportWiring": "skipped under Robolectric"
+    }
+  },
+  "rules": {
+    "network": 127330,
+    "cosmetic": 47980,
+    "scriptlets": 8920,
+    "stats": {
+      "inputLines": 219737,
+      "parsed": 189502,
+      "skipped": 2951,
+      "conversionErrors": 1,
+      "duplicateRules": 29691,
+      "unsupportedOptionRules": 1958,
+      "badfilterRemoved": 32
+    },
+    "droppedByOption": {
+      "Network": 70,
+      "Hls": 6,
+      "Extension": 12,
+      "JsonPrune": 29,
+      "Method": 15,
+      "app": 645,
+      "Stealth": 1180,
+      "Header": 1
+    },
+    "filters": [
+      {
+        "id": 2,
+        "name": "AdGuard Base filter",
+        "emitted": 47201,
+        "defaultEnabled": true,
+        "sha256": "3c7a49a90ee979e80b2de4cc2b46c3e332e44c7fcb85e8c01f1594f86871e6f6"
+      },
+      {
+        "id": 11,
+        "name": "AdGuard Mobile Ads filter",
+        "emitted": 7797,
+        "defaultEnabled": true,
+        "sha256": "6040e643d3fd9913de07f82ae70aea778c9e146f25dcf842db86ca473d8c62b1"
+      },
+      {
+        "id": 19,
+        "name": "AdGuard Popups filter",
+        "emitted": 10642,
+        "defaultEnabled": true,
+        "sha256": "56f6fc62696811794c3b5fecf97f65da6e386d9e2bab02f9e11e33004fc88c48"
+      },
+      {
+        "id": 201,
+        "name": "EasyList",
+        "emitted": 48344,
+        "defaultEnabled": true,
+        "sha256": "6d315a94250b32a4486d6eb0abb9016c4b23850cfb4fefb23f310ad104d56631"
+      },
+      {
+        "id": 202,
+        "name": "EasyPrivacy",
+        "emitted": 56345,
+        "defaultEnabled": true,
+        "sha256": "b976d2a46d278854dd5417eaf63e8dbace2f9d08065bc9850571f0ef385b902f"
+      },
+      {
+        "id": 101,
+        "name": "uBlock filters",
+        "emitted": 5682,
+        "defaultEnabled": false,
+        "sha256": "4fb7820d6339b0a277e3f02ae00a7f44df662a15e468e0356ed36f953885bef7"
+      },
+      {
+        "id": 102,
+        "name": "uBlock filters - Mobile",
+        "emitted": 81,
+        "defaultEnabled": false,
+        "sha256": "d47b240a3305d4ff5d401dbe13297cac4500cb60c4758b46e33cc118e6cbe81e"
+      },
+      {
+        "id": 104,
+        "name": "uBlock filters - Privacy",
+        "emitted": 1214,
+        "defaultEnabled": false,
+        "sha256": "45aecb4494e5ef37c5c8a433a368d140904063c5b5aa5a94a79ee5347b4023fe"
+      },
+      {
+        "id": 103,
+        "name": "uBlock filters - Badware risks",
+        "emitted": 4782,
+        "defaultEnabled": true,
+        "sha256": "7613cf934fde8dd1bdd0f064f792991a84d79301f3e4da5ec811c0cdedfd4033"
+      },
+      {
+        "id": 105,
+        "name": "uBlock filters - Unbreak",
+        "emitted": 2174,
+        "defaultEnabled": true,
+        "sha256": "47e51339af066019b24c0c6018240ee6796cfcb9978cd64a20e586e9f455f9c0"
+      }
+    ],
+    "blockingMeasured": {
+      "easyPrivacy": "23/24",
+      "easyList": "24/24",
+      "beforeFix": "0/24",
+      "rejectedUniversalAllows": 0
+    }
+  },
+  "previousDeliveryBug": {
+    "what": "source zip dropped every *.gradle file",
+    "fixed": "filter now excludes only app/build/",
+    "proof": "built 1.3.1 from the extracted 1.3.0 zip; 59 tests pass"
+  },
+  "generatedFrom": [
+    "app/build/test-results/testDebugUnitTest/*.xml",
+    "app/build/reports/lint-results-debug.xml",
+    "app/src/main/assets/rules/manifest.json",
+    "apksigner",
+    "zipalign",
+    "aapt2"
+  ]
+}

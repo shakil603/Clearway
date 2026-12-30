@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.clearway.shield.ui.UploadAndSaveTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-04T05:08:30" hostname="e2b.local" time="0.465">
+  <properties/>
+  <testcase name="mixedAcceptKeepsOnlyValidParts" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.078"/>
+  <testcase name="keyIgnoresSchemeWwwSlashAndTracking" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.029"/>
+  <testcase name="nothingIsAutoSavedByDefault" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.041"/>
+  <testcase name="previewSchemesStayInsideThePage" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.03"/>
+  <testcase name="sameSiteIsNotSavedTwice" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.045"/>
+  <testcase name="contentAccessIsEnabledForUploads" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.07"/>
+  <testcase name="wildcardAndJunkAreNotPassedToThePicker" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.055"/>
+  <testcase name="extensionListsBecomeMimeTypes" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.07"/>
+  <testcase name="imageOnlyAcceptIsDetected" classname="app.clearway.shield.ui.UploadAndSaveTest" time="0.044"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

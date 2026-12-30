@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.clearway.shield.ui.NoPageOverlayTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-04T05:08:19" hostname="e2b.local" time="0.286">
+  <properties/>
+  <testcase name="sslErrorsAreStillCancelled" classname="app.clearway.shield.ui.NoPageOverlayTest" time="0.04"/>
+  <testcase name="httpErrorIsNotIntercepted" classname="app.clearway.shield.ui.NoPageOverlayTest" time="0.033"/>
+  <testcase name="hostHasNoAutomaticErrorCallback" classname="app.clearway.shield.ui.NoPageOverlayTest" time="0.025"/>
+  <testcase name="pageToolsIsManualOnly" classname="app.clearway.shield.ui.NoPageOverlayTest" time="0.054"/>
+  <testcase name="mainFrameErrorDoesNotReplaceThePage" classname="app.clearway.shield.ui.NoPageOverlayTest" time="0.134"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

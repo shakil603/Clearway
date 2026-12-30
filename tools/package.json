@@ -1,0 +1,11 @@
+{
+  "name": "clearway-shield-build-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "bundle": "node bundle-engine.mjs" },
+  "dependencies": {
+    "@adguard/tsurlfilter": "6.0.4",
+    "@adguard/scriptlets": "2.5.1",
+    "esbuild": "0.25.0"
+  }
+}

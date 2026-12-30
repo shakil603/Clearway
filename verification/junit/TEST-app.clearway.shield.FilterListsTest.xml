@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.clearway.shield.FilterListsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-04T05:08:12" hostname="e2b.local" time="3.398">
+  <properties/>
+  <testcase name="defaultsComeFromTheShippedManifest" classname="app.clearway.shield.FilterListsTest" time="3.144"/>
+  <testcase name="cosmeticsFollowTheirList" classname="app.clearway.shield.FilterListsTest" time="0.077"/>
+  <testcase name="userChoiceRoundTrips" classname="app.clearway.shield.FilterListsTest" time="0.083"/>
+  <testcase name="allListsOnBlocksEverything" classname="app.clearway.shield.FilterListsTest" time="0.048"/>
+  <testcase name="disablingAListRemovesOnlyItsRules" classname="app.clearway.shield.FilterListsTest" time="0.045"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

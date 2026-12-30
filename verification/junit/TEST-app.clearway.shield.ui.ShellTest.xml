@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.clearway.shield.ui.ShellTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-04T05:08:27" hostname="e2b.local" time="2.828">
+  <properties/>
+  <testcase name="tabGridRenders" classname="app.clearway.shield.ui.ShellTest" time="0.406"/>
+  <testcase name="activityLaunchesAndNavigates" classname="app.clearway.shield.ui.ShellTest" time="2.422"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

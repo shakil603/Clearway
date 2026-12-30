@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.clearway.shield.SearchDiagnosticTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-04T05:08:15" hostname="e2b.local" time="1.961">
+  <properties/>
+  <testcase name="checkSearchUrlsAgainstFilters" classname="app.clearway.shield.SearchDiagnosticTest" time="1.961"/>
+  <system-out><![CDATA[DIAG ready=true network=127330 err=null
+DIAG allow   https://www.google.com/search?q=hello from=''
+DIAG allow   https://duckduckgo.com/?q=hello from=''
+DIAG allow   https://www.bing.com/search?q=hello from=''
+DIAG allow   https://www.startpage.com/sp/search?query=hello from=''
+DIAG allow   https://search.marginalia.nu/search?query=hello from=''
+DIAG allow   https://metager.org/meta/meta.ger3?eingabe=hello from=''
+DIAG allow   https://searx.be/search?q=hello from=''
+DIAG allow   https://www.google.com/search?q=hello from='https://www.google.com/'
+DIAG allow   https://duckduckgo.com/?q=hello from='https://duckduckgo.com/'
+DIAG new-list coverage easyprivacy=23/24 easylist=24/24 rejectedUniversalAllows=0
+DIAG load_ms=1791 network=127330 cosmetic=47980 scriptlets=8920 heapMB=156
+DIAG sub allow   https://www.google.com/xjs/_/js/k=xjs.s.en_US.abc.js
+DIAG sub allow   https://duckduckgo.com/dist/bundle.js
+DIAG sub BLOCKED https://www.google.com/gen_204?atyp=i
+DIAG sub allow   https://www.bing.com/rp/abc.js
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

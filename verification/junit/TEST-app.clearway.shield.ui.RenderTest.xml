@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.clearway.shield.ui.RenderTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-04T05:08:19" hostname="e2b.local" time="6.96">
+  <properties/>
+  <testcase name="renderScreens" classname="app.clearway.shield.ui.RenderTest" time="6.96"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

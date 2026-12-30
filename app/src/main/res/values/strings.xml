@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Clearway</string>
+    <string name="omnibox_hint">Search or type URL</string>
+</resources>

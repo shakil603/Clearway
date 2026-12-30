@@ -1,0 +1,13 @@
+<resources>
+    <attr name="cwBg" format="color"/>
+    <attr name="cwSurface" format="color"/>
+    <attr name="cwSurface2" format="color"/>
+    <attr name="cwHomeBg" format="color"/>
+    <attr name="cwPill" format="color"/>
+    <attr name="cwText" format="color"/>
+    <attr name="cwText2" format="color"/>
+    <attr name="cwDivider" format="color"/>
+    <attr name="cwIcon" format="color"/>
+    <attr name="cwAccent" format="color"/>
+    <attr name="cwAccentSoft" format="color"/>
+</resources>
