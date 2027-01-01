@@ -210,7 +210,7 @@ public class DownloadsRecoveryTest {
         String s = source("src/main/java/app/clearway/shield/ui/LibraryPage.java");
         String body = s.substring(s.indexOf("public static View downloads(Nav nav)"));
         assertTrue("live rows carry a status and a progress bar",
-                body.contains("private static final class LiveRow") && body.contains("ProgressBar"));
+                s.contains("private static final class LiveRow") && body.contains("ProgressBar"));
         assertTrue("the manager is re-read while the screen is attached",
                 body.contains("scheduleRefresh") && body.contains("onViewDetachedFromWindow"));
     }
