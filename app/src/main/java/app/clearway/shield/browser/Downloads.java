@@ -1,6 +1,7 @@
 package app.clearway.shield.browser;
 
 import android.app.DownloadManager;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -13,6 +14,7 @@ import android.util.Base64;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -113,17 +115,39 @@ public final class Downloads {
         try { c.startActivity(i); } catch (Exception ignored) {}
     }
 
-    public String status(long id) {
-        if (id < 0) return "Saved";
-        DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
-        if (dm == null) return "";
-        try (Cursor cur = dm.query(new DownloadManager.Query().setFilterById(id))) {
-            if (cur == null || !cur.moveToFirst()) return "Removed";
-            return labelForStatus(cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
-                    cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
-                    cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
-        } catch (Exception e) { return ""; }
+    /** One live snapshot of a download, so the UI reads the manager only once per refresh. */
+    public static final class Info {
+        public final String status;
+        public final long soFar, total;
+        public final String localPath;
+        public Info(String status, long soFar, long total, String localPath) {
+            this.status = status; this.soFar = soFar; this.total = total; this.localPath = localPath;
+        }
+        public boolean active() {
+            return !status.isEmpty() && !"Completed".equals(status) && !"Failed".equals(status)
+                    && !"Removed".equals(status) && !"Saved".equals(status);
+        }
+        public boolean complete() { return "Completed".equals(status); }
+        public int percent() {
+            return total > 0 ? (int) Math.min(100, Math.max(0, soFar * 100 / total)) : 0;
+        }
     }
+
+    public Info info(long id) {
+        if (id < 0) return new Info("Saved", 0, 0, "");
+        DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null) return new Info("", 0, 0, "");
+        try (Cursor cur = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cur == null || !cur.moveToFirst()) return new Info("Removed", 0, 0, "");
+            long soFar = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            int st = cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            String path = cur.getString(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_FILENAME));
+            return new Info(labelForStatus(st, soFar, total), soFar, total, path == null ? "" : path);
+        } catch (Exception e) { return new Info("", 0, 0, ""); }
+    }
+
+    public String status(long id) { return info(id).status; }
 
     /** Stops an *unfinished* download. DownloadManager discards the partial file when it does. */
     public void cancel(long id) {
@@ -131,8 +155,67 @@ public final class Downloads {
         if (dm != null && id >= 0) dm.remove(id);
     }
 
+    /**
+     * Deletes ONE downloaded file from the device. DownloadManager.remove() alone is not enough for
+     * a completed file, so the actual file is removed too (directly on older Android, through
+     * MediaStore on 10+). Returns false with an honest message when the file could not be removed,
+     * so the caller never claims a deletion that did not happen.
+     */
+    public Result delete(long id, String name) {
+        String safe = DownloadPolicy.safeFileName(name);
+        Info before = info(id);
+        List<File> candidates = deleteCandidates(before.localPath, safe);
+        boolean dmRemoved = false;
+        if (id >= 0) {
+            DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm != null) {
+                try { dm.remove(id); dmRemoved = true; } catch (Exception ignored) {}
+            }
+        }
+        boolean fileDeleted = false;
+        for (File f : candidates) {
+            try { if (f.exists() && f.delete()) fileDeleted = true; } catch (Exception ignored) {}
+        }
+        int mediaRows = deleteMediaStoreRows(safe);
+        boolean stillThere = false;
+        for (File f : candidates) if (f.exists()) { stillThere = true; break; }
+        if (fileDeleted || mediaRows > 0 || (dmRemoved && !stillThere)) {
+            return new Result(true, "Deleted " + safe);
+        }
+        return new Result(false, "Could not delete " + safe + " - delete it from system Downloads");
+    }
+
+    /** Candidate paths for one file: the manager's path plus its name in the Downloads folder. */
+    public static List<File> deleteCandidates(String localPath, String safeName) {
+        List<File> out = new ArrayList<>();
+        if (localPath != null && !localPath.isEmpty()) out.add(new File(localPath));
+        File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        if (dir != null) out.add(new File(dir, safeName));
+        return out;
+    }
+
+    private int deleteMediaStoreRows(String safeName) {
+        if (Build.VERSION.SDK_INT < 29) return 0;
+        int deleted = 0;
+        try (Cursor cur = c.getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                new String[]{MediaStore.Downloads._ID, MediaStore.Downloads.RELATIVE_PATH},
+                MediaStore.Downloads.DISPLAY_NAME + "=?", new String[]{safeName}, null)) {
+            if (cur == null) return 0;
+            while (cur.moveToNext()) {
+                String rel = cur.getString(1);
+                // Only touch files in Downloads that this app's own download created.
+                if (rel != null && !rel.toLowerCase(Locale.ROOT)
+                        .startsWith(Environment.DIRECTORY_DOWNLOADS.toLowerCase(Locale.ROOT))) continue;
+                Uri uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(0));
+                try { deleted += c.getContentResolver().delete(uri, null, null); }
+                catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+        return deleted;
+    }
+
     /** True when the download finished, so the UI never offers to "cancel" a file the user kept. */
-    public boolean isComplete(long id) { return "Completed".equals(status(id)); }
+    public boolean isComplete(long id) { return info(id).complete(); }
 
     /** One download the system still knows about, as far as this app can see it. */
     public static final class Row {
@@ -168,9 +251,9 @@ public final class Downloads {
                 String local = cur.getString(iLoc);
                 String name = title != null && !title.isEmpty() ? title
                         : (local != null ? new File(local).getName() : "download-" + id);
+                long soFar = cur.getLong(iSoFar), total = cur.getLong(iTotal);
                 out.add(new Row(id, name, cur.getString(iSrc),
-                        Math.max(0, cur.getLong(iTotal)),
-                        labelForStatus(cur.getInt(iSt), cur.getInt(iSoFar), cur.getInt(iTotal))));
+                        Math.max(0, total), labelForStatus(cur.getInt(iSt), soFar, total)));
             }
         } catch (Exception e) {
             // No recoverable rows; the list is left exactly as it was.
@@ -237,14 +320,15 @@ public final class Downloads {
         } catch (Exception e) { return ""; }
     }
 
-    /** Status wording shared by the live row and the recovery scan. */
-    public static String labelForStatus(int status, int soFar, int total) {
+    /** Status wording shared by the live row and the recovery scan. Long sizes avoid 2 GB overflow. */
+    public static String labelForStatus(int status, long soFar, long total) {
         switch (status) {
             case DownloadManager.STATUS_SUCCESSFUL: return "Completed";
             case DownloadManager.STATUS_FAILED: return "Failed";
             case DownloadManager.STATUS_PAUSED: return "Paused";
             case DownloadManager.STATUS_PENDING: return "Pending";
-            default: return total > 0 ? (soFar * 100 / total) + "%" : "Downloading";
+            default: return total > 0
+                    ? Math.min(100, Math.max(0, soFar * 100 / total)) + "%" : "Downloading";
         }
     }
 }

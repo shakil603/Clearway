@@ -190,11 +190,60 @@ public class DownloadsRecoveryTest {
 
     @Test public void aFinishedFileIsNeverOfferedForCancelling() throws Exception {
         String s = source("src/main/java/app/clearway/shield/ui/LibraryPage.java");
-        assertTrue("cancel is only offered while the download is still going",
-                s.contains("final boolean active = id >= 0 && isActive(status)")
-                        && s.contains("if (active)"));
+        assertTrue("cancel is only offered from a live status, not from a stored one",
+                s.contains("info.active()") && s.contains("if (active)"));
         assertTrue("and the gate is the same helper the clear dialog uses",
                 s.contains("private static boolean isActive(String status)"));
+    }
+
+    @Test public void theScreenOffersADeleteButtonForEachRow() throws Exception {
+        String s = source("src/main/java/app/clearway/shield/ui/LibraryPage.java");
+        String body = s.substring(s.indexOf("public static View downloads(Nav nav)"));
+        assertTrue("each row has its own delete control",
+                body.contains("Ui.iconButton(c, R.drawable.ic_delete"));
+        assertTrue("the confirm dialog names the file and says what it deletes",
+                body.contains("Delete this file")
+                        && body.contains("Deletes just this one file from your device and removes its entry"));
+    }
+
+    @Test public void theScreenPollsLiveStatusWhileItIsOpen() throws Exception {
+        String s = source("src/main/java/app/clearway/shield/ui/LibraryPage.java");
+        String body = s.substring(s.indexOf("public static View downloads(Nav nav)"));
+        assertTrue("live rows carry a status and a progress bar",
+                body.contains("private static final class LiveRow") && body.contains("ProgressBar"));
+        assertTrue("the manager is re-read while the screen is attached",
+                body.contains("scheduleRefresh") && body.contains("onViewDetachedFromWindow"));
+    }
+
+    @Test public void deletingAFileForgetsItsRecordEverywhere() throws Exception {
+        Store s = store();
+        s.recordDownload(41, "gone.mkv", "https://site.example/gone", "", 10);
+        s.recordDownload(42, "keep.mkv", "https://site.example/keep", "", 10);
+        s.clearDownloads();                       // both records go to the undo list
+        assertEquals(2, s.clearedDownloads().length());
+        s.deleteDownloadRecord(41, "gone.mkv");
+        assertEquals("the deleted file is not in the visible list", 0, s.downloads().length());
+        assertEquals("and it is gone from the undo list too", 1, s.clearedDownloads().length());
+        assertEquals("keep.mkv", s.clearedDownloads().optJSONObject(0).optString("n"));
+        assertEquals("a deleted file cannot be restored", 1, s.restoreDownloads());
+        assertEquals(1, s.downloads().length());
+    }
+
+    @Test public void aLocallySavedFileIsForgottenByName() throws Exception {
+        Store s = store();
+        s.recordDownload(-1, "photo.png", "blob", "image/png", 10);
+        s.deleteDownloadRecord(-1, "photo.png");
+        assertEquals(0, s.downloads().length());
+        assertEquals(0, s.clearedDownloads().length());
+    }
+
+    @Test public void deletingOneRecordLeavesTheOthersAlone() throws Exception {
+        Store s = store();
+        s.recordDownload(51, "one.mkv", "https://site.example/one", "", 10);
+        s.recordDownload(52, "two.mkv", "https://site.example/two", "", 10);
+        s.deleteDownloadRecord(51, "one.mkv");
+        assertEquals(1, s.downloads().length());
+        assertEquals("two.mkv", s.downloads().optJSONObject(0).optString("n"));
     }
 
     @Test public void clearingDownloadsNoLongerThrowsTheRecordsAway() throws Exception {

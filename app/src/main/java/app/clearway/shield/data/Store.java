@@ -267,6 +267,35 @@ public final class Store {
         replaceDownloads(keep, gone);
     }
 
+    /**
+     * The file itself was deleted, so forget this record completely: neither Undo nor "Recover
+     * downloads" may resurrect an entry pointing at a file that no longer exists.
+     */
+    public synchronized void deleteDownloadRecord(long id, String name) {
+        JSONArray keep = new JSONArray();
+        JSONArray all = downloads();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.optJSONObject(i);
+            if (o == null || matchesDownload(o, id, name)) continue;
+            keep.put(o);
+        }
+        JSONArray trash = new JSONArray();
+        JSONArray cleared = clearedDownloads();
+        for (int i = 0; i < cleared.length(); i++) {
+            JSONObject o = cleared.optJSONObject(i);
+            if (o == null || matchesDownload(o, id, name)) continue;
+            trash.put(o);
+        }
+        sp.edit().putString("downloads", keep.toString())
+                .putString("downloads_cleared", trash.toString()).apply();
+    }
+
+    private static boolean matchesDownload(JSONObject o, long id, String name) {
+        long rowId = o.optLong("id", -1);
+        if (id >= 0) return rowId == id;
+        return rowId < 0 && name != null && name.equals(o.optString("n"));
+    }
+
     /** Set the visible list and push everything that left it into the recoverable trash. */
     public synchronized void replaceDownloads(JSONArray keep, JSONArray removed) {
         java.util.Set<String> seen = new java.util.HashSet<>();
