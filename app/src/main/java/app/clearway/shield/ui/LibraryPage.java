@@ -1,9 +1,14 @@
 package app.clearway.shield.ui;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -175,6 +180,18 @@ public final class LibraryPage {
         return p.root;
     }
 
+    /** One row whose status and progress are refreshed while the screen is open. */
+    private static final class LiveRow {
+        final JSONObject record;
+        final LinearLayout row;
+        final TextView statusText;
+        final ProgressBar bar;
+        Downloads.Info info = new Downloads.Info("", 0, 0, "");
+        LiveRow(JSONObject record, LinearLayout row, TextView statusText, ProgressBar bar) {
+            this.record = record; this.row = row; this.statusText = statusText; this.bar = bar;
+        }
+    }
+
     public static View downloads(Nav nav) {
         Context c = nav.ctx();
         Pages.Page p = Pages.create(nav, "Downloads", false, null);
@@ -211,52 +228,155 @@ public final class LibraryPage {
         p.body.addView(Ui.divider(c));
         LinearLayout list = Ui.column(c);
         p.body.addView(list);
+        final List<LiveRow> rows = new ArrayList<>();
         if (arr.length() == 0) Pages.empty(c, list, "No downloads listed");
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) continue;
-            long id = o.optLong("id", -1);
             String name = o.optString("n", "file");
-            String src = o.optString("u", "");
-            String status = dl.status(id);
-            long bytes = o.optLong("s", 0);
-            String local = id >= 0 ? dl.localPath(id) : "";
-            StringBuilder sub = new StringBuilder(status.isEmpty() ? "Saved" : status);
-            if (bytes > 0) sub.append(" - ").append(human(bytes));
-            sub.append(local.isEmpty() ? " - Downloads folder" : " - " + folderOf(local));
-            LinearLayout row = Ui.settingRow(c, R.drawable.ic_download_done, name, sub.toString(), null, v -> {
-                if (id >= 0 && dl.isComplete(id)) { dl.open(id); return; }
-                if (!local.isEmpty() && new java.io.File(local).exists()) {
-                    nav.toast(name + " is in " + folderOf(local));
-                } else if (id < 0) {
-                    nav.toast("Saved in the Downloads folder");
-                }
-                try {
-                    c.startActivity(new android.content.Intent(
-                            android.app.DownloadManager.ACTION_VIEW_DOWNLOADS));
-                } catch (Exception ignored) {}
-            });
-            final boolean active = id >= 0 && isActive(status);
-            final boolean completed = id >= 0 && dl.isComplete(id);
-            row.setOnLongClickListener(v -> {
-                fileMenu(nav, name, src, id, active, completed);
-                return true;
-            });
-            list.addView(row);
+            long id = o.optLong("id", -1);
+
+            LinearLayout r = Ui.row(c);
+            r.setPadding(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10));
+            r.setBackgroundResource(R.drawable.ripple_row);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24));
+            ilp.rightMargin = Ui.dp(c, 16);
+            r.addView(Ui.icon(c, R.drawable.ic_download_done, 24, Ui.icon(c)), ilp);
+
+            LinearLayout box = Ui.column(c);
+            TextView title = Ui.label(c, name, 15, Ui.text(c), false);
+            title.setMaxLines(1);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            TextView statusText = Ui.label(c, "", 12.5f, Ui.text2(c), false);
+            statusText.setMaxLines(2);
+            ProgressBar bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(100);
+            bar.setProgressTintList(ColorStateList.valueOf(Ui.accent(c)));
+            bar.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 4)));
+            bar.setVisibility(View.GONE);
+            box.addView(title);
+            box.addView(statusText);
+            box.addView(bar);
+            r.addView(box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            // One trash button per row: delete a single file without touching any other download.
+            r.addView(Ui.iconButton(c, R.drawable.ic_delete, "Delete " + name,
+                    v -> confirmDelete(nav, name, id)));
+
+            LiveRow live = new LiveRow(o, r, statusText, bar);
+            rows.add(live);
+            list.addView(r);
+            refreshRow(nav, dl, live);
         }
+
+        // Live status and progress: the manager is polled while this screen is attached, so a
+        // download started from a page is seen progressing, finishing or failing in real time.
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable tick = new Runnable() {
+            @Override public void run() {
+                for (LiveRow live : rows) refreshRow(nav, dl, live);
+                scheduleRefresh(handler, this, rows);
+            }
+        };
+        scheduleRefresh(handler, tick, rows);
+        p.root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { scheduleRefresh(handler, tick, rows); }
+            @Override public void onViewDetachedFromWindow(View v) { handler.removeCallbacks(tick); }
+        });
+
         if (arr.length() > 0) {
             p.body.addView(Ui.divider(c));
             p.body.addView(Ui.settingRow(c, R.drawable.ic_delete, "Clear download list",
                     "Only the list. Files stay on your device and can be recovered here", null,
                     v -> clearDialog(nav, arr)));
         }
-        Pages.note(p, c, "Nothing on this screen deletes a file. \"Remove from list\" only hides the "
-                + "entry, and \"Clear download list\" keeps the entries - including the source link, "
-                + "which is what you need to fetch a file again - so \"Undo\" can bring them back. "
-                + "The \"Recover downloads\" row above re-reads the system list if an entry was lost "
-                + "another way. To actually delete something, use the system Downloads app: Android "
-                + "moves deleted files to its own Trash for about 30 days.");
+        Pages.note(p, c, "The trash button beside a download deletes that one file from your device "
+                + "and its entry from this list. Android's Trash may keep a deleted file for about "
+                + "30 days. \"Remove from list\" only hides the entry, and \"Clear download list\" "
+                + "keeps the entries - including the source link, which is what you need to fetch a "
+                + "file again - so \"Undo\" can bring them back. \"Recover downloads\" re-reads the "
+                + "system list if an entry was lost another way.");
         return p.root;
+    }
+
+    private static boolean scheduleRefresh(Handler handler, Runnable tick, List<LiveRow> rows) {
+        handler.removeCallbacks(tick);
+        for (LiveRow live : rows) if (live.info.active()) {
+            handler.postDelayed(tick, 800);
+            return true;
+        }
+        return false;
+    }
+
+    private static void refreshRow(Nav nav, Downloads dl, LiveRow live) {
+        Context c = nav.ctx();
+        JSONObject o = live.record;
+        long id = o.optLong("id", -1);
+        String name = o.optString("n", "file");
+        String src = o.optString("u", "");
+        long bytes = o.optLong("s", 0);
+        Downloads.Info info = dl.info(id);
+        live.info = info;
+        long size = Math.max(bytes, info.total);
+        String local = info.localPath.isEmpty() ? (id >= 0 ? dl.localPath(id) : "") : info.localPath;
+        StringBuilder sub = new StringBuilder(info.status.isEmpty() ? "Saved" : info.status);
+        if (info.active() && info.total > 0) {
+            sub.append(" - ").append(human(info.soFar)).append(" of ").append(human(info.total));
+        } else if (size > 0) {
+            sub.append(" - ").append(human(size));
+        }
+        sub.append(local.isEmpty() ? " - Downloads folder" : " - " + folderOf(local));
+        live.statusText.setText(sub.toString());
+        if (info.active()) {
+            live.bar.setVisibility(View.VISIBLE);
+            live.bar.setIndeterminate(info.total <= 0);
+            if (info.total > 0) live.bar.setProgress(info.percent());
+        } else {
+            live.bar.setVisibility(View.GONE);
+        }
+        final boolean completed = info.complete();
+        final String path = local;
+        live.row.setOnClickListener(v -> {
+            if (id >= 0 && completed) { dl.open(id); return; }
+            if (!path.isEmpty() && new java.io.File(path).exists()) {
+                nav.toast(name + " is in " + folderOf(path));
+            } else if (id < 0) {
+                nav.toast("Saved in the Downloads folder");
+            }
+            try {
+                c.startActivity(new android.content.Intent(
+                        android.app.DownloadManager.ACTION_VIEW_DOWNLOADS));
+            } catch (Exception ignored) {}
+        });
+        live.row.setOnLongClickListener(v -> {
+            fileMenu(nav, name, src, id, info.active(), completed);
+            return true;
+        });
+    }
+
+    /** Confirm deleting one file. Selection wording says exactly which action touches the file. */
+    static void confirmDelete(Nav nav, String name, long id) {
+        List<String[]> labels = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        labels.add(new String[]{"Delete this file",
+                "Deletes just this one file from your device and removes its entry"});
+        acts.add(() -> {
+            Downloads.Result r = new Downloads(nav.ctx(), nav.store()).delete(id, name);
+            nav.toast(r.message);
+            if (r.ok) {
+                nav.store().deleteDownloadRecord(id, name);
+                nav.pop();
+                nav.push(downloads(nav));
+            }
+        });
+        labels.add(new String[]{"Remove from list (file stays)",
+                "The entry moves to an undo list; the file is untouched"});
+        acts.add(() -> {
+            nav.store().removeDownload(id, name);
+            nav.pop();
+            nav.push(downloads(nav));
+        });
+        optionsDialog(nav, "Delete " + name + "?", labels, acts);
     }
 
     /** Long-press actions. Wording matches behaviour: cancelling a download discards its partial file. */
@@ -286,6 +406,10 @@ public final class LibraryPage {
             final String link = src;
             acts.add(() -> copy(c, link));
         }
+        labels.add(new String[]{"Delete this file",
+                "Deletes just this one file from your device and removes its entry"});
+        final long did = id; final String dname = name;
+        acts.add(() -> confirmDelete(nav, dname, did));
         labels.add(new String[]{"Remove from list (file stays)",
                 "The entry moves to an undo list; recover it any time from this screen"});
         final long fid = id; final String fname = name;
@@ -315,16 +439,17 @@ public final class LibraryPage {
                 "In-progress entries stay visible so you do not lose track of them"});
         acts.add(() -> {
             Downloads dl = new Downloads(c, nav.store());
+            org.json.JSONArray current = nav.store().downloads();
             org.json.JSONArray keep = new org.json.JSONArray();
             org.json.JSONArray gone = new org.json.JSONArray();
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
+            for (int i = 0; i < current.length(); i++) {
+                JSONObject o = current.optJSONObject(i);
                 if (o == null) continue;
                 long id = o.optLong("id", -1);
                 if (id >= 0 && isActive(dl.status(id))) keep.put(o); else gone.put(o);
             }
             nav.store().replaceDownloads(keep, gone);
-            nav.toast((arr.length() - keep.length()) + " entry(ies) cleared - Undo is offered above");
+            nav.toast((current.length() - keep.length()) + " entry(ies) cleared - Undo is offered above");
             nav.pop();
             nav.push(downloads(nav));
         });

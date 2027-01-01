@@ -54,6 +54,11 @@ public final class BrowserTab {
         void toast(String message);
         void openUrlInNewTab(String url, boolean background);
         void askDownload(String url, String userAgent, String mime, String suggestedName);
+        /** In-page blob:/data: downloads get the same per-file confirmation as HTTP downloads. */
+        default void askBlobDownload(android.webkit.WebView web, String url, String mime,
+                                     String suggestedName) {
+            BlobDownload.start(web, url, mime, name -> toast("Saved " + name), err -> toast(err));
+        }
         void askPermission(BrowserTab tab, String kind, Runnable grant, Runnable deny);
         void askFileChooser(ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params);
         void showCustomView(View view, WebChromeClient.CustomViewCallback callback);
@@ -211,16 +216,15 @@ public final class BrowserTab {
             WebViewCompat.addDocumentStartJavaScript(web, injection, java.util.Collections.singleton("*"));
         }
         web.setDownloadListener((url, ua, disposition, mime, length) -> {
+            String name = android.webkit.URLUtil.guessFileName(url, disposition, mime);
             if (!DownloadPolicy.isSupported(url)) {
                 if (url != null && (url.startsWith("blob:") || url.startsWith("data:"))) {
-                    BlobDownload.start(web, url, mime, name -> host.toast("Saved " + name),
-                            err -> host.toast(err));
+                    host.askBlobDownload(web, url, mime, name);
                 } else {
                     host.toast("This download type is not supported");
                 }
                 return;
             }
-            String name = android.webkit.URLUtil.guessFileName(url, disposition, mime);
             host.askDownload(url, ua, mime, name);
         });
         web.setWebViewClient(new Client());

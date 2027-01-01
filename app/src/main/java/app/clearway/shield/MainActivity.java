@@ -23,6 +23,7 @@ import android.webkit.HttpAuthHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebStorage;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -710,38 +711,85 @@ public final class MainActivity extends AppCompatActivity
         runOnUiThread(() -> openNewTab(url, incognitoMode));
     }
 
-    @Override public void askDownload(String url, String userAgent, String mime, String suggestedName) {
-        runOnUiThread(() -> {
-            LinearLayout box = Ui.column(ui);
-            box.setPadding(Ui.dp(ui, 24), Ui.dp(ui, 8), Ui.dp(ui, 24), 0);
-            EditText name = new EditText(this);
-            name.setText(suggestedName);
-            name.setSingleLine(true);
-            name.setTextColor(Ui.text(ui));
-            box.addView(name);
-            TextView host = Ui.label(ui, Urls.host(url), 13, Ui.text2(ui), false);
-            host.setPadding(0, Ui.dp(ui, 8), 0, 0);
-            box.addView(host);
-            new AlertDialog.Builder(ui).setTitle("Download file").setView(box)
-                    .setPositiveButton("Download", (d, w) -> {
-                        if (!SystemPermissions.granted(this, "storage")) {
-                            pendingDownload = new String[]{url, userAgent, mime, name.getText().toString()};
-                            SystemPermissions.request(this, "storage");
-                            return;
-                        }
-                        startDownload(url, userAgent, mime, name.getText().toString());
-                    })
-                    .setNegativeButton("Cancel", null).show();
-        });
+    /** One pending download confirmation or start, so a burst of downloads never loses any. */
+    private static final class DownloadRequest {
+        final String url, userAgent, mime, suggestedName;
+        final WebView web; // non-null for blob:/data: files read in page context
+        DownloadRequest(String url, String userAgent, String mime, String suggestedName, WebView web) {
+            this.url = url; this.userAgent = userAgent; this.mime = mime;
+            this.suggestedName = suggestedName; this.web = web;
+        }
     }
 
-    private String[] pendingDownload;
+    private final Deque<DownloadRequest> downloadQueue = new ArrayDeque<>();
+    private final List<DownloadRequest> pendingDownloads = new ArrayList<>();
+    private final List<String> pendingDownloadNames = new ArrayList<>();
+    private AlertDialog activeDownloadDialog;
+    private boolean awaitingStoragePermission;
+    private int nextDownloadNotification = 1;
 
-    private void startDownload(String url, String ua, String mime, String name) {
-        String cookie = CookieManager.getInstance().getCookie(url);
-        Downloads.Result r = downloads.enqueue(url, ua, cookie, mime, name);
+    @Override public void askDownload(String url, String userAgent, String mime, String suggestedName) {
+        runOnUiThread(() -> enqueueDownload(
+                new DownloadRequest(url, userAgent, mime, suggestedName, null)));
+    }
+
+    @Override public void askBlobDownload(WebView web, String url, String mime, String suggestedName) {
+        runOnUiThread(() -> enqueueDownload(
+                new DownloadRequest(url, "", mime, suggestedName, web)));
+    }
+
+    /** Show one popup at a time, in order; each download gets its own confirmation. */
+    private void enqueueDownload(DownloadRequest req) {
+        downloadQueue.addLast(req);
+        showNextDownload();
+    }
+
+    private void showNextDownload() {
+        if (isFinishing() || isDestroyed() || activeDownloadDialog != null || awaitingStoragePermission) return;
+        DownloadRequest req = downloadQueue.pollFirst();
+        if (req == null) return;
+        LinearLayout box = Ui.column(ui);
+        box.setPadding(Ui.dp(ui, 24), Ui.dp(ui, 8), Ui.dp(ui, 24), 0);
+        EditText name = new EditText(this);
+        name.setText(req.suggestedName);
+        name.setSingleLine(true);
+        name.setTextColor(Ui.text(ui));
+        box.addView(name);
+        TextView host = Ui.label(ui, req.web != null ? "File from this page" : Urls.host(req.url),
+                13, Ui.text2(ui), false);
+        host.setPadding(0, Ui.dp(ui, 8), 0, 0);
+        box.addView(host);
+        String title = downloadQueue.isEmpty() ? "Download file"
+                : "Download file (" + (downloadQueue.size() + 1) + " in a row)";
+        activeDownloadDialog = new AlertDialog.Builder(ui).setTitle(title).setView(box)
+                .setPositiveButton("Download", (d, w) -> {
+                    String chosen = name.getText().toString();
+                    if (!SystemPermissions.granted(this, "storage")) {
+                        pendingDownloads.add(req);
+                        pendingDownloadNames.add(chosen);
+                        awaitingStoragePermission = true;
+                        SystemPermissions.request(this, "storage");
+                        return;
+                    }
+                    startDownload(req, chosen);
+                })
+                .setNegativeButton("Cancel", null)
+                .setOnDismissListener(d -> {
+                    activeDownloadDialog = null;
+                    showNextDownload();
+                }).show();
+    }
+
+    private void startDownload(DownloadRequest req, String name) {
+        if (req.web != null) {
+            app.clearway.shield.browser.BlobDownload.start(req.web, req.url, req.mime,
+                    saved -> toast("Saved " + saved), err -> toast(err));
+            return;
+        }
+        String cookie = CookieManager.getInstance().getCookie(req.url);
+        Downloads.Result r = downloads.enqueue(req.url, req.userAgent, cookie, req.mime, name);
         toast(r.ok ? "Downloading " + r.message : r.message);
-        if (r.ok) Notifier.show(this, prefs, Notifier.DOWNLOADS_ACTIVE, (int) System.currentTimeMillis(),
+        if (r.ok) Notifier.show(this, prefs, Notifier.DOWNLOADS_ACTIVE, nextDownloadNotification++,
                 "Download started", r.message);
     }
 
@@ -1149,11 +1197,23 @@ public final class MainActivity extends AppCompatActivity
         boolean granted = grantResults.length > 0;
         for (int r : grantResults) if (r != PackageManager.PERMISSION_GRANTED) granted = false;
         if (requestCode == SystemPermissions.REQUEST) {
-            if (pendingDownload != null) {
-                String[] d = pendingDownload;
-                pendingDownload = null;
-                if (granted) startDownload(d[0], d[1], d[2], d[3]);
-                else toast("Storage permission is needed to download");
+            if (awaitingStoragePermission || !pendingDownloads.isEmpty()) {
+                awaitingStoragePermission = false;
+                List<DownloadRequest> queued = new ArrayList<>(pendingDownloads);
+                List<String> names = new ArrayList<>(pendingDownloadNames);
+                pendingDownloads.clear();
+                pendingDownloadNames.clear();
+                if (granted) {
+                    // The confirmation already happened, so close it before starting the backlog.
+                    if (activeDownloadDialog != null) {
+                        activeDownloadDialog.dismiss();
+                        activeDownloadDialog = null;
+                    }
+                    for (int i = 0; i < queued.size(); i++) startDownload(queued.get(i), names.get(i));
+                } else {
+                    toast("Storage permission is needed to download");
+                }
+                showNextDownload();
             }
             if (pendingPermissionKind != null) {
                 Runnable grant = pendingGrant, deny = pendingDeny;
